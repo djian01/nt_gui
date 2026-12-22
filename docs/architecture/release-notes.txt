@@ -1,4 +1,4 @@
-NET-Test 2.0.3
+NET-Test 2.0.4
 
 Network diagnostics desktop application with HTTP/HTTPS, DNS, TCP, and ICMP probes; live charts; optional recording; searchable history; and CSV import/export.
 
@@ -8,13 +8,13 @@ Downloads:
 - windows-amd64.exe: Windows x64 standalone app. Download and double-click to run without installing NET-Test. Requires Microsoft WebView2 Evergreen Runtime.
 - linux-amd64.deb: Ubuntu 24.04 x64. GTK4 and WebKitGTK 6.0 dependencies are installed by apt.
 
-Open the macOS DMG and drag NET-Test into Applications. On Windows, run the standalone executable directly or choose the Setup installer. On Ubuntu, run sudo apt install ./NET-Test-2.0.3-linux-amd64.deb.
+Open the macOS DMG and drag NET-Test into Applications. On Windows, run the standalone executable directly or choose the Setup installer. On Ubuntu, run sudo apt install ./NET-Test-2.0.4-linux-amd64.deb.
 
 The Windows standalone app automatically creates and reuses %APPDATA%\nt-wails\results.db. No database download or app installation is required; saved data stays in your Windows user profile when the executable is moved or replaced. LICENSE and THIRD_PARTY_NOTICES.txt accompany the downloads.
 
 Windows packages are unsigned. The corrected macOS app bundle is ad-hoc signed and verified after mounting the DMG, but is not Developer ID signed or notarized. macOS Gatekeeper or Windows SmartScreen may require manual approval. SHA256SUMS.txt contains package integrity checksums.
 
-Version 2.0.3 upgrades Vite from 8.2.2 to 8.2.4 to fix six security alerts affecting the development server and bundled launch-editor: file access outside server.fs restrictions, WebAssembly error disclosure, cross-origin script execution, and Windows/editor command handling. It retains source-map-js 1.2.2, which fixes the seventh reported alert (indexed source-map denial of service), and the sharp 0.35.5 security update from 2.0.2. The dependency audit reports zero vulnerabilities. Application APIs and data storage are unchanged.
+Version 2.0.4 upgrades Vite from 8.2.4 to 8.2.6 and Rolldown from 1.2.7 to 1.2.18 to address CVE-2026-140097, a remote code execution vulnerability in network-exposed Vite development servers. Application APIs and data storage are unchanged.
 
 The application uses the Wails-based desktop UI. Legacy ntdata.db databases are not migrated; legacy CSV files can be imported. Existing desktop data in nt-wails/results.db is retained.
 
@@ -22,4 +22,4 @@ Personal, individual, non-commercial use is permitted under the included license
 
 RPM and Windows/Linux ARM64 packages are not included in this release. Linux packages are built for Ubuntu 24.04 and are not claimed to support all distributions. Automated build and application tests do not replace interactive installation and launch testing on every target machine.
 
-Includes the previous release’s concurrent test pool, P95/P99 latency statistics, recording indicators, and graph-header Stop controls. All four application packages are rebuilt from the v2.0.3 source tag. The macOS bundle is verified after signing; Windows Setup and the standalone executable come from the same build. Checksums cover the four packages and license files.
+Includes the previous release’s concurrent test pool, P95/P99 latency statistics, recording indicators, and graph-header Stop controls. All four application packages are rebuilt from the v2.0.4 source tag. The macOS bundle is verified after signing; Windows Setup and the standalone executable come from the same build. Checksums cover the four packages and license files.

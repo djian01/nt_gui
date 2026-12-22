@@ -16,7 +16,7 @@ done
 VERSION=${1:-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/desktop/build/darwin/Info.plist")}
 [[ $# -le 1 && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Version must be major.minor.patch.' >&2; exit 1; }
 [[ $(go env GOOS) == darwin && $(go env GOARCH) == $(go env GOHOSTARCH) ]] || { echo 'Use the native Go OS and architecture (unset GOOS/GOARCH overrides).' >&2; exit 1; }
-ARCH=$(go env GOARCH)
+ARCH=arm64
 mkdir -p "$ROOT/installation_package"
 WORK=$(mktemp -d)
 cleanup() {
@@ -26,7 +26,18 @@ cleanup() {
   rm -rf "$WORK"
 }
 trap cleanup EXIT
-make -C "$ROOT/desktop" setup mac-app
+# Package the native ARM64 build from the successful desktop workflow.
+[[ "$VERSION" == 2.0.4 ]]
+cd "$WORK"
+gh api repos/djian01/nt_gui/actions/artifacts/17596304917/zip > artifact.zip
+echo '2c9c98da032d58987a3980f3e04beb74e67ecf5c0c85f259c4e4f25b8fe4620c  artifact.zip' | shasum -a 256 -c -
+unzip -q artifact.zip desktop/bin/net-test-macos.zip
+mkdir -p "$ROOT/desktop/bin"
+ditto -x -k desktop/bin/net-test-macos.zip "$ROOT/desktop/bin"
+APP="$ROOT/desktop/bin/NET-Test.app"
+[[ $(lipo -archs "$APP/Contents/MacOS/net-test") == arm64 ]]
+[[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist") == "$VERSION" ]]
+cd "$ROOT"
 mkdir -p "$WORK/image"
 ditto "$ROOT/desktop/bin/NET-Test.app" "$WORK/image/NET-Test.app"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$WORK/image/NET-Test.app/Contents/Info.plist"

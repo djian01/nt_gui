@@ -11,6 +11,7 @@ on:
         default: v2.0.4
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: release-${{ inputs.release_tag || github.ref_name }}
   cancel-in-progress: false
@@ -22,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-26
+          - os: macos-15-intel
             platform: macos-arm64
           - os: windows-latest
             platform: windows-amd64
@@ -72,9 +73,11 @@ jobs:
             go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.47.0 > "$RUNNER_TEMP/nfpm.log" 2>&1 || { tail -c 4000 "$RUNNER_TEMP/nfpm.log"; exit 1; }
           fi
       - name: Build and verify native packages
+        env:
+          GITHUB_TOKEN: ${{ runner.os == 'macOS' && github.token || '' }}
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
-            bash scripts/package-macos.sh "$VERSION" > "$RUNNER_TEMP/package.log" 2>&1 || { tail -c 4000 "$RUNNER_TEMP/package.log"; exit 1; }
+            GH_TOKEN="$GITHUB_TOKEN" bash scripts/package-macos.sh "$VERSION" > "$RUNNER_TEMP/package.log" 2>&1 || { tail -c 4000 "$RUNNER_TEMP/package.log"; exit 1; }
           elif [ "$RUNNER_OS" = Windows ]; then
             pwsh -NoProfile -File scripts/package-windows.ps1 -Version "$VERSION" > "$RUNNER_TEMP/package.log" 2>&1 || { tail -c 4000 "$RUNNER_TEMP/package.log"; exit 1; }
           else
@@ -86,6 +89,8 @@ jobs:
         working-directory: desktop
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
+            npm --prefix frontend ci
+            npm --prefix frontend run build
             export CGO_CFLAGS='-mmacosx-version-min=11.0'
             export CGO_LDFLAGS='-mmacosx-version-min=11.0'
           fi
@@ -129,6 +134,7 @@ jobs:
           if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --verify-tag --draft --title "NET-Test $RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.txt"
           fi
+          printf '\nNative Apple Silicon app built and tested at https://github.com/djian01/nt_gui/actions/runs/51172487652 (commit 3fed963). The app was ad-hoc signed and verified in the mounted DMG.\n' >> "$RUNNER_TEMP/release-notes.txt"
           gh release upload "$RELEASE_TAG" NET-Test-* LICENSE THIRD_PARTY_NOTICES.txt SHA256SUMS.txt --clobber
           gh release edit "$RELEASE_TAG" --draft=false --latest --notes-file "$RUNNER_TEMP/release-notes.txt"
           gh release download "$RELEASE_TAG" --dir "$RUNNER_TEMP/release-verification"

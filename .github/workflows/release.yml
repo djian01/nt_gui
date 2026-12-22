@@ -8,7 +8,7 @@ on:
         description: Existing release tag to rebuild from the selected branch or tag
         required: true
         type: string
-        default: v2.0.1
+        default: v2.0.4
 permissions:
   contents: read
 concurrency:
@@ -42,6 +42,10 @@ jobs:
           git ls-remote --exit-code origin "refs/tags/$RELEASE_TAG" > /dev/null
           VERSION=${RELEASE_TAG#v}
           node -e 'if (require("./desktop/frontend/package.json").version !== process.argv[1]) process.exit(1)' "$VERSION"
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            grep -Fq "<key>$key</key><string>$VERSION</string>" desktop/build/darwin/Info.plist || { echo "$key must match $VERSION"; exit 1; }
+          done
+          grep -Fq "net-test/$VERSION\"" desktop/internal/testengine/runner.go || { echo "Update the HTTP User-Agent to $VERSION"; exit 1; }
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v5
         with:
